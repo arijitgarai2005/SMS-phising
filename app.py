@@ -15,6 +15,7 @@ from sklearn.metrics import (
 from sklearn.model_selection import train_test_split
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "src"))
+from data_loader import load_all_datasets
 from predict import get_model, predict_message
 from preprocess import clean_text
 
@@ -24,97 +25,50 @@ st.set_page_config(
     layout="wide",
 )
 
-# Custom Cybersecurity SOC Styling
 st.markdown(
     """
     <style>
-        .stApp {
-            background-color: #0b1120;
-            color: #e2e8f0;
-        }
-        [data-testid="stSidebar"] {
-            background-color: #0f172a;
-            border-right: 1px solid #1e293b;
-        }
+        .stApp { background-color: #0b1120; color: #e2e8f0; }
+        [data-testid="stSidebar"] { background-color: #0f172a; border-right: 1px solid #1e293b; }
         .cyber-header {
             background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-            border: 1px solid #0ea5e9;
-            border-radius: 12px;
-            padding: 20px 24px;
-            margin-bottom: 20px;
+            border: 1px solid #0ea5e9; border-radius: 12px;
+            padding: 20px 24px; margin-bottom: 20px;
             box-shadow: 0 0 18px rgba(14, 165, 233, 0.15);
         }
-        .cyber-title {
-            font-size: 2rem;
-            font-weight: 700;
-            color: #38bdf8;
-            margin: 0;
-            letter-spacing: 0.5px;
-        }
-        .cyber-sub {
-            color: #94a3b8;
-            font-size: 0.95rem;
-            margin-top: 6px;
-        }
+        .cyber-title { font-size: 2rem; font-weight: 700; color: #38bdf8; margin: 0; }
+        .cyber-sub { color: #94a3b8; font-size: 0.95rem; margin-top: 6px; }
         .verdict-danger {
-            background-color: rgba(239, 68, 68, 0.14);
-            border: 1px solid #ef4444;
-            border-left: 6px solid #ef4444;
-            border-radius: 10px;
-            padding: 16px 20px;
-            color: #fecaca;
-            margin-top: 12px;
+            background-color: rgba(239, 68, 68, 0.14); border: 1px solid #ef4444;
+            border-left: 6px solid #ef4444; border-radius: 10px;
+            padding: 16px 20px; color: #fecaca; margin-top: 12px;
         }
         .verdict-warn {
-            background-color: rgba(245, 158, 11, 0.14);
-            border: 1px solid #f59e0b;
-            border-left: 6px solid #f59e0b;
-            border-radius: 10px;
-            padding: 16px 20px;
-            color: #fde68a;
-            margin-top: 12px;
+            background-color: rgba(245, 158, 11, 0.14); border: 1px solid #f59e0b;
+            border-left: 6px solid #f59e0b; border-radius: 10px;
+            padding: 16px 20px; color: #fde68a; margin-top: 12px;
         }
         .verdict-safe {
-            background-color: rgba(16, 185, 129, 0.14);
-            border: 1px solid #10b981;
-            border-left: 6px solid #10b981;
-            border-radius: 10px;
-            padding: 16px 20px;
-            color: #a7f3d0;
-            margin-top: 12px;
+            background-color: rgba(16, 185, 129, 0.14); border: 1px solid #10b981;
+            border-left: 6px solid #10b981; border-radius: 10px;
+            padding: 16px 20px; color: #a7f3d0; margin-top: 12px;
         }
         .flag-pill {
-            display: inline-block;
-            background-color: rgba(239, 68, 68, 0.2);
-            border: 1px solid #f87171;
-            color: #fca5a5;
-            padding: 4px 10px;
-            border-radius: 999px;
-            font-size: 0.82rem;
-            margin: 4px 6px 4px 0;
+            display: inline-block; background-color: rgba(239, 68, 68, 0.2);
+            border: 1px solid #f87171; color: #fca5a5; padding: 4px 10px;
+            border-radius: 999px; font-size: 0.82rem; margin: 4px 6px 4px 0;
         }
         .safe-pill {
-            display: inline-block;
-            background-color: rgba(16, 185, 129, 0.2);
-            border: 1px solid #34d399;
-            color: #6ee7b7;
-            padding: 4px 10px;
-            border-radius: 999px;
-            font-size: 0.82rem;
-            margin: 4px 6px 4px 0;
+            display: inline-block; background-color: rgba(16, 185, 129, 0.2);
+            border: 1px solid #34d399; color: #6ee7b7; padding: 4px 10px;
+            border-radius: 999px; font-size: 0.82rem; margin: 4px 6px 4px 0;
         }
         [data-testid="stMetric"] {
-            background-color: #111827;
-            border: 1px solid #1f2937;
-            border-radius: 10px;
-            padding: 12px 16px;
+            background-color: #111827; border: 1px solid #1f2937;
+            border-radius: 10px; padding: 12px 16px;
         }
-        [data-testid="stMetricLabel"] {
-            color: #94a3b8 !important;
-        }
-        [data-testid="stMetricValue"] {
-            color: #38bdf8 !important;
-        }
+        [data-testid="stMetricLabel"] { color: #94a3b8 !important; }
+        [data-testid="stMetricValue"] { color: #38bdf8 !important; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -123,14 +77,7 @@ st.markdown(
 
 @st.cache_data
 def load_evaluation_stats():
-    df = pd.read_csv(os.path.join("data", "spam.csv"), encoding="latin-1")
-    df = df[["v1", "v2"]].rename(columns={"v1": "label", "v2": "message"})
-    df.dropna(inplace=True)
-    df.drop_duplicates(inplace=True)
-    df["target"] = df["label"].str.strip().str.lower().map({"ham": 0, "spam": 1})
-    df = df.dropna(subset=["target"])
-    df["clean_message"] = df["message"].apply(clean_text)
-
+    df = load_all_datasets()
     _, X_test, _, y_test = train_test_split(
         df["clean_message"],
         df["target"],
@@ -177,7 +124,6 @@ def extract_red_flags(text: str) -> list:
     return flags
 
 
-# Session State Initialization
 if "msg_input" not in st.session_state:
     st.session_state["msg_input"] = ""
 if "scan_history" not in st.session_state:
@@ -190,11 +136,10 @@ def set_sample(text: str):
 
 stats = load_evaluation_stats()
 
-# Sidebar: System & Dataset Telemetry
 with st.sidebar:
     st.markdown("### 🛡️ Ari Secure Telemetry")
     st.success("Status: Engine Online")
-    st.caption("Pipeline: TF-IDF (1-2 n-grams) + Calibrated ML Classifier")
+    st.caption("Pipeline: Word+Char TF-IDF + Cyber Stats")
 
     st.markdown("### 📊 Dataset Overview")
     st.write(f"**Unique Messages:** {stats['total_messages']:,}")
@@ -215,7 +160,6 @@ with st.sidebar:
     if st.button("Clear Scan History", use_container_width=True):
         st.session_state["scan_history"] = []
 
-# Top Banner
 st.markdown(
     """
     <div class="cyber-header">
@@ -226,7 +170,6 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# Model Performance Metrics Row
 m1, m2, m3, m4 = st.columns(4)
 m1.metric("Model Accuracy", f"{stats['accuracy']:.2f}%")
 m2.metric("F1-Score (Primary)", f"{stats['f1']:.2f}%")
@@ -260,7 +203,6 @@ b4.button(
     args=("",),
 )
 
-# Main Scanner & Analysis Layout
 left_col, right_col = st.columns([1.3, 1])
 
 with left_col:
@@ -310,11 +252,12 @@ with right_col:
                 )
             else:
                 threat_level = "SAFE"
+                safe_conf = 100.0 - risk
                 st.markdown(
                     f"""
                     <div class="verdict-safe">
                         <strong>✅ {threat_level} — NO PHISHING PATTERNS DETECTED</strong><br>
-                        Risk Score: <strong>{risk:.2f}%</strong><br>
+                        Confidence: <strong>{safe_conf:.2f}% Safe</strong> (Risk Score: {risk:.2f}%)<br>
                         Recommendation: Message appears legitimate.
                     </div>
                     """,
@@ -335,7 +278,6 @@ with right_col:
             with st.expander("View Preprocessed Tokens (What the ML Model Sees)"):
                 st.code(cleaned_preview, language="text")
 
-            # Log to session history
             st.session_state["scan_history"].insert(
                 0,
                 {
@@ -349,7 +291,6 @@ with right_col:
     else:
         st.info("Select a quick demo sample or paste a message on the left, then click **Scan Message for Threats**.")
 
-# Recent Scan History Table
 if st.session_state["scan_history"]:
     st.markdown("#### 🗂️ Recent Scan Log (This Session)")
     st.dataframe(

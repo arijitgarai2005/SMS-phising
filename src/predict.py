@@ -28,7 +28,7 @@ def predict_message(text: str) -> dict:
 
 
 if __name__ == "__main__":
-    print("Message Phishing Detector (type 'exit' to quit)\n")
+    print("Ari Secure Phishing Detector (type 'exit' to quit)\n")
     while True:
         msg = input("Enter message: ")
         if msg.lower() == "exit":
