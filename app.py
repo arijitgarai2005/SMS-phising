@@ -19,7 +19,7 @@ from predict import get_model, predict_message
 from preprocess import clean_text
 
 st.set_page_config(
-    page_title="SmishGuard | Phishing Message Detector",
+    page_title="Ari Secure | Phishing Message Detector",
     page_icon="🛡️",
     layout="wide",
 )
@@ -192,7 +192,7 @@ stats = load_evaluation_stats()
 
 # Sidebar: System & Dataset Telemetry
 with st.sidebar:
-    st.markdown("### 🛡️ System Telemetry")
+    st.markdown("### 🛡️ Ari Secure Telemetry")
     st.success("Status: Engine Online")
     st.caption("Pipeline: TF-IDF (1-2 n-grams) + Calibrated ML Classifier")
 
@@ -219,7 +219,7 @@ with st.sidebar:
 st.markdown(
     """
     <div class="cyber-header">
-        <p class="cyber-title">🛡️ SmishGuard — AI Phishing Message Detector</p>
+        <p class="cyber-title">🛡️ Ari Secure — AI Phishing Message Detector</p>
         <p class="cyber-sub">Real-time SMS & chat threat intelligence powered by Natural Language Processing and Machine Learning</p>
     </div>
     """,
